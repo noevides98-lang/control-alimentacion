@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172554">
+<title>Control de alimentación</title>
+<style>
+:root{--navy:#172554;--blue:#2563eb;--green:#15803d;--bg:#f3f5f9;--card:#fff;--line:#e5e7eb;--muted:#64748b;--ink:#172033}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+button,input{font:inherit}
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;box-shadow:0 3px 12px #0f172a25}
+.brand{font-size:11px;letter-spacing:.12em;font-weight:800;opacity:.85;margin:0 2px 9px}
+.summary{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:7px}
+.metric{min-width:0;background:#ffffff14;border:1px solid #ffffff20;border-radius:12px;padding:8px 7px}
+.metric label{display:block;font-size:10px;line-height:1.2;color:#dbeafe;margin-bottom:6px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.compare>div{min-width:0}
+.compare small{display:block;font-size:9px;color:#bfdbfe;margin-bottom:3px}
+.metric strong{display:block;font-size:clamp(15px,4.2vw,20px);line-height:1.1;white-space:nowrap}
+.compare strong{font-size:clamp(14px,3.8vw,19px)}
+.price-wrap{display:flex;align-items:center;gap:2px}
+.price-wrap span{font-size:16px;color:#dbeafe}
+#price{width:100%;min-width:0;border:0;border-bottom:1px solid #ffffff70;background:transparent;color:white;font-weight:800;font-size:19px;outline:none;padding:0 0 2px;border-radius:0}
+#price:focus{border-color:white}
+.total-note{font-size:10px;color:#bfdbfe;margin-top:7px;text-align:right}
+.modebar{position:sticky;top:0;z-index:15;background:var(--bg);padding:10px 12px 7px}
+.modebox{display:flex;background:#e2e8f0;border-radius:12px;padding:4px;gap:4px}
+.modebox button{border:0;background:transparent;color:#475569;flex:1;padding:10px 5px;border-radius:9px;font-size:13px;font-weight:750}
+.modebox button.active{background:white;color:var(--navy);box-shadow:0 1px 4px #0f172a18}
+.modehint{font-size:11px;color:var(--muted);margin:7px 3px 0}
+main{padding:5px 12px 20px;max-width:680px;margin:auto}
+.page{display:none}
+.page.active{display:block}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:12px 2px 9px}
+.section-title h2{font-size:18px;margin:0}
+.pill{font-size:11px;background:#dbeafe;color:#1d4ed8;padding:5px 9px;border-radius:99px;font-weight:750}
+.zone{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:9px 0;overflow:hidden}
+.zone-head{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;background:#f8fafc;border-bottom:1px solid var(--line)}
+.zone-head strong{font-size:13px;letter-spacing:.04em}
+.subtotal{font-size:11px;color:var(--muted);font-weight:700}
+.person{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid #f0f2f5;min-height:55px}
+.person:last-child{border-bottom:0}
+.person-info{min-width:0;display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:center}
+.person-info.no-code{grid-template-columns:minmax(0,1fr)}
+.person-code{font-size:11px;color:var(--muted);font-weight:650;overflow-wrap:anywhere}
+.person-name{min-width:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.check{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:10px;white-space:nowrap}
+.check input{width:23px;height:23px;accent-color:var(--green);margin:0}
+.row-actions{display:flex;align-items:center;gap:8px}
+.iconbtn{border:0;background:#eff6ff;color:#1d4ed8;border-radius:9px;width:34px;height:34px;font-size:20px;font-weight:700;line-height:1;flex:0 0 auto}
+.spouse{background:#fbfdff;padding-left:20px;min-height:48px}
+.spouse .person-name{font-size:12px;color:var(--muted);font-weight:500}
+.footer-total{display:flex;justify-content:space-between;align-items:center;background:#eaf0f8;border-radius:12px;padding:13px;margin:12px 0;font-size:13px;font-weight:750}
+.nav{position:fixed;z-index:30;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -3px 15px #0f172a0d}
+.nav button{border:0;background:transparent;color:#64748b;padding:7px 2px;border-radius:10px;font-size:11px;font-weight:750}
+.nav button.active{background:#eff6ff;color:#1d4ed8}
+.nav .emoji{display:block;font-size:19px;margin-bottom:2px}
+.notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:11px;line-height:1.4;margin:10px 0}
+.status{max-width:680px;margin:12px auto;padding:0 12px}
+.status-box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px;font-size:12px;line-height:1.45}
+.status-box.error{border-color:#fecaca;background:#fff7f7;color:#991b1b}
+.status-box.ok{color:#166534;background:#f0fdf4;border-color:#bbf7d0}
+.retry{margin-top:9px;border:0;border-radius:8px;padding:9px 12px;background:var(--navy);color:white;font-weight:700}
+@media(min-width:600px){
+ .top{padding-left:max(16px,calc((100vw - 650px)/2));padding-right:max(16px,calc((100vw - 650px)/2))}
+ .modebar{padding-left:max(12px,calc((100vw - 650px)/2));padding-right:max(12px,calc((100vw - 650px)/2))}
+ .summary{gap:10px}.metric{padding:10px}
+ .nav{max-width:680px;margin:auto;border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0}
+}
+</style>
+</head>
+<body>
+<header class="top" id="topHeader">
+  <div class="brand">CONTROL DE ALIMENTACIÓN · EVENTO</div>
+  <div class="summary">
+    <div class="metric"><label>Total platos</label><div class="compare"><div><small>Previa</small><strong id="platePre">0</strong></div><div><small>Evento</small><strong id="plateEvent">0</strong></div></div></div>
+    <div class="metric"><label>Precio por plato</label><div class="price-wrap"><span>$</span><input id="price" type="number" min="0" step="0.01" value="10.99" inputmode="decimal" aria-label="Precio por plato"></div></div>
+    <div class="metric"><label>Total a pagar</label><div class="compare"><div><small>Previa</small><strong id="payPre">$0.00</strong></div><div><small>Evento</small><strong id="payEvent">$0.00</strong></div></div></div>
+  </div>
+  <div class="total-note">El pago real se calcula con la asistencia del evento.</div>
+</header>
+
+<div class="modebar" id="modebar">
+  <div class="modebox" role="group" aria-label="Tipo de registro">
+    <button class="active" data-mode="pre">Asistencia previa</button>
+    <button data-mode="event">Día del evento</button>
+  </div>
+  <div class="modehint" id="modeHint">Marca quién confirmó. Es una estimación del presupuesto.</div>
+</div>
+
+<div class="status" id="loadStatus"><div class="status-box">Cargando las listas oficiales…</div></div>
+
+<main id="app" hidden>
+  <section class="page active" id="page-servers">
+    <div class="section-title"><h2>Servidores</h2><span class="pill">6 zonas</span></div>
+    <div id="zones"></div>
+    <div class="footer-total"><span id="serverLabel">Total servidores (previa)</span><strong id="serverCount">0 platos</strong></div>
+  </section>
+  <section class="page" id="page-helpers">
+    <div class="section-title"><h2>Ayudas</h2><span class="pill" id="helperPill">Lista oficial</span></div>
+    <div class="zone" id="helpers"></div>
+    <div class="footer-total"><span id="helperLabel">Total ayudas (previa)</span><strong id="helperCount">0 platos</strong></div>
+  </section>
+  <section class="page" id="page-pastors">
+    <div class="section-title"><h2>Pastores y esposas</h2><span class="pill">Lista oficial</span></div>
+    <div class="notice">Pulsa + para incluir a la esposa. Cada esposa suma un plato adicional. Puedes marcar su asistencia por separado.</div>
+    <div class="zone" id="pastors"></div>
+    <div class="footer-total"><span id="pastorLabel">Total pastores y esposas (previa)</span><strong id="pastorCount">0 platos</strong></div>
+  </section>
+</main>
+
+<nav class="nav" aria-label="Secciones">
+  <button class="active" data-page="servers"><span class="emoji">👥</span>Servidores</button>
+  <button data-page="helpers"><span class="emoji">🤝</span>Ayudas</button>
+  <button data-page="pastors"><span class="emoji">⛪</span>Pastores</button>
+</nav>
+
+<script>
+'use strict';
+const STORAGE_KEY='controlAlimentacionEvento_v2';
+const FILES=[
+  {key:'zona1',file:'zona1.txt',label:'Zona 1',type:'server'},
+  {key:'zona2',file:'zona2.txt',label:'Zona 2',type:'server'},
+  {key:'zona3',file:'zona3.txt',label:'Zona 3',type:'server'},
+  {key:'zona4',file:'zona4.txt',label:'Zona 4',type:'server'},
+  {key:'zona5',file:'zona5.txt',label:'Zona 5',type:'server'},
+  {key:'zona6',file:'zona6.txt',label:'Zona 6',type:'server'},
+  {key:'helpers',file:'ayudas.txt',label:'Ayudas',type:'helper'},
+  {key:'pastors',file:'pastores.txt',label:'Pastores',type:'pastor'}
+];
+const $=id=>document.getElementById(id);
+let mode='pre';
+let lists=null;
+let state={price:10.99,attendance:{}};
+
+function loadSavedState(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
+    if(saved&&typeof saved==='object'){
+      state.price=Number.isFinite(Number(saved.price))?Number(saved.price):10.99;
+      state.attendance=saved.attendance&&typeof saved.attendance==='object'?saved.attendance:{};
+    }
+  }catch(err){console.warn('No se pudo leer el guardado local.',err)}
+}
+function saveState(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
+  catch(err){console.error('No se pudo guardar la asistencia.',err);showStatus('No se pudieron guardar los cambios en este navegador. Revisa el espacio disponible.','error')}
+}
+function esc(value){
+  return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function stableId(group,code,name){
+  const source=group==='server'?(code||name):name;
+  return group+':'+String(source).trim().toLocaleLowerCase('es');
+}
+function getRecord(person){return state.attendance[person.id]||(state.attendance[person.id]={pre:false,event:false,wife:false,wifePre:false,wifeEvent:false})}
+function parseLines(text,type,group){
+  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith('#'));
+  return lines.map((line,index)=>{
+    let code='',name=line;
+    if(type==='server'){
+      const split=line.split('|');
+      if(split.length<2)throw new Error(`${group}: línea ${index+1}. Usa el formato CÓDIGO|NOMBRE.`);
+      code=split.shift().trim();
+      // Acepta también filas como 208||Marlo Moreno, ignorando el separador vacío extra.
+      name=split.join('|').replace(/^\\s*\\|\\s*/, '').trim();
+      if(!code||!name)throw new Error(`${group}: línea ${index+1}. Falta código o nombre.`);
+    }
+    if(!name)throw new Error(`${group}: nombre vacío en línea ${index+1}.`);
+    return {id:stableId(type,code,name),code,name,type};
+  });
+}
+async function loadLists(){
+  $('loadStatus').innerHTML='<div class="status-box">Cargando las ocho listas oficiales…</div>';
+  $('app').hidden=true;
+  try{
+    const loaded={zones:[],helpers:[],pastors:[]};
+    const results=await Promise.all(FILES.map(async item=>{
+      const response=await fetch(item.file,{cache:'no-store'});
+      if(!response.ok)throw new Error(`No se pudo leer ${item.file} (HTTP ${response.status}).`);
+      const text=await response.text();
+      return {item,people:parseLines(text,item.type,item.label)};
+    }));
+    for(const result of results){
+      if(result.item.type==='server')loaded.zones.push({key:result.item.key,name:result.item.label,people:result.people});
+      else if(result.item.type==='helper')loaded.helpers=result.people;
+      else loaded.pastors=result.people;
+    }
+    lists=loaded;
+    renderAll();
+    $('loadStatus').innerHTML='<div class="status-box ok">Listas oficiales cargadas correctamente. Las marcas de asistencia se guardan en este dispositivo.</div>';
+    $('app').hidden=false;
+    $('price').value=state.price;
+    updateStickyOffset();
+  }catch(err){
+    console.error(err);
+    showStatus('No se pudieron cargar las listas. '+err.message+' Verifica que los ocho archivos .txt estén junto a index.html en GitHub.','error',true);
+  }
+}
+function showStatus(message,type='error',retry=false){
+  $('loadStatus').innerHTML=`<div class="status-box ${type}">${esc(message)}${retry?'<br><button class="retry" id="retryLoad">Volver a intentar</button>':''}</div>`;
+  const btn=$('retryLoad');if(btn)btn.addEventListener('click',loadLists);
+}
+function count(list,key){return list.reduce((sum,p)=>sum+(getRecord(p)[key]?1:0),0)}
+function totalsFor(key,wifeKey){
+  const servers=lists.zones.reduce((sum,z)=>sum+count(z.people,key),0);
+  const helpers=count(lists.helpers,key);
+  const pastors=lists.pastors.reduce((sum,p)=>{
+    const r=getRecord(p);
+    return sum+(r[key]?1:0)+(r.wife&&r[wifeKey]?1:0);
+  },0);
+  return {servers,helpers,pastors,total:servers+helpers+pastors};
+}
+function renderTotals(){
+  if(!lists)return;
+  const pre=totalsFor('pre','wifePre'),event=totalsFor('event','wifeEvent');
+  const price=Math.max(0,Number(state.price)||0);
+  $('platePre').textContent=pre.total;
+  $('plateEvent').textContent=event.total;
+  $('payPre').textContent='$'+(pre.total*price).toFixed(2);
+  $('payEvent').textContent='$'+(event.total*price).toFixed(2);
+  const current=mode==='pre'?pre:event,suffix=mode==='pre'?'(previa)':'(evento)';
+  $('serverCount').textContent=current.servers+' platos';
+  $('helperCount').textContent=current.helpers+' platos';
+  $('pastorCount').textContent=current.pastors+' platos';
+  $('serverLabel').textContent='Total servidores '+suffix;
+  $('helperLabel').textContent='Total ayudas '+suffix;
+  $('pastorLabel').textContent='Total pastores y esposas '+suffix;
+}
+function checkMarkup(person,field,label){
+  const checked=!!getRecord(person)[field];
+  return `<label class="check"><input type="checkbox" data-person="${esc(person.id)}" data-field="${field}" ${checked?'checked':''}><span>${label}</span></label>`;
+}
+function renderPerson(person,group){
+  const r=getRecord(person);
+  const info=group==='server'
+    ?`<div class="person-info"><span class="person-code">${esc(person.code)}</span><span class="person-name">${esc(person.name)}</span></div>`
+    :`<div class="person-info no-code"><span class="person-name">${esc(person.name)}</span></div>`;
+  const wifeButton=group==='pastor'?`<button class="iconbtn wife" type="button" data-wife="${esc(person.id)}" aria-label="${r.wife?'Quitar esposa':'Agregar esposa'}" title="${r.wife?'Quitar esposa':'Agregar esposa'}">${r.wife?'−':'+'}</button>`:'';
+  const main=`<div class="person">${info}<div class="row-actions">${checkMarkup(person,mode,'')}${wifeButton}</div></div>`;
+  if(group!=='pastor'||!r.wife)return main;
+  const wifeField=mode==='pre'?'wifePre':'wifeEvent';
+  const spouse=`<div class="person spouse"><div class="person-info"><span class="person-code">ESPOSA</span><span class="person-name">Acompañante</span></div><div class="row-actions">${checkMarkup(person,wifeField,'')}</div></div>`;
+  return main+spouse;
+}
+function renderZones(){
+  $('zones').innerHTML=lists.zones.map(zone=>{
+    const subtotal=count(zone.people,mode);
+    return `<div class="zone"><div class="zone-head"><strong>${esc(zone.name)}</strong><span class="subtotal">${mode==='pre'?'Previas':'Evento'}: ${subtotal} platos</span></div>${zone.people.map(p=>renderPerson(p,'server')).join('')}</div>`;
+  }).join('');
+}
+function renderHelpers(){$('helpers').innerHTML=lists.helpers.map(p=>renderPerson(p,'helper')).join('')||'<div class="person">No hay nombres en ayudas.txt.</div>'}
+function renderPastors(){$('pastors').innerHTML=lists.pastors.map(p=>renderPerson(p,'pastor')).join('')||'<div class="person">No hay nombres en pastores.txt.</div>'}
+function renderAll(){renderZones();renderHelpers();renderPastors();renderTotals()}
+function updateStickyOffset(){
+  const h=$('topHeader').getBoundingClientRect().height;
+  $('modebar').style.top=h+'px';
+}
+document.addEventListener('change',event=>{
+  const input=event.target.closest('input[data-person][data-field]');
+  if(!input||!lists)return;
+  const personId=input.dataset.person,field=input.dataset.field;
+  const record=state.attendance[personId];
+  if(!record)return;
+  record[field]=input.checked;
+  saveState();
+  renderTotals();
+  if(field==='pre'||field==='event'){
+    // Actualiza subtotales sin reconstruir las filas ni interrumpir el uso.
+    document.querySelectorAll('.zone').forEach((zoneElement,index)=>{
+      const zone=lists.zones[index];if(!zone)return;
+      const amount=count(zone.people,mode);
+      const subtotal=zoneElement.querySelector('.subtotal');
+      if(subtotal)subtotal.textContent=(mode==='pre'?'Previas':'Evento')+': '+amount+' platos';
+    });
+  }
+});
+document.addEventListener('click',event=>{
+  const wifeButton=event.target.closest('[data-wife]');
+  if(wifeButton&&lists){
+    const person=lists.pastors.find(p=>p.id===wifeButton.dataset.wife);
+    if(!person)return;
+    const record=getRecord(person);
+    record.wife=!record.wife;
+    if(!record.wife){record.wifePre=false;record.wifeEvent=false}
+    saveState();
+    renderPastors();
+    renderTotals();
+  }
+});
+$('price').addEventListener('input',event=>{
+  state.price=Math.max(0,Number(event.target.value)||0);
+  saveState();renderTotals();
+});
+document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{
+  mode=button.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b===button));
+  $('modeHint').textContent=mode==='pre'?'Marca quién confirmó. Es una estimación del presupuesto.':'Marca quién llegó. Este total determina el pago real del evento.';
+  if(lists)renderAll();
+}));
+document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>showPage(button.dataset.page)));
+function showPage(page){
+  document.querySelectorAll('.page').forEach(section=>section.classList.toggle('active',section.id==='page-'+page));
+  document.querySelectorAll('[data-page]').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+let touchX=null,touchY=null;
+document.addEventListener('touchstart',event=>{
+  if(event.target.closest('input,button,label')){touchX=null;return}
+  touchX=event.changedTouches[0].clientX;touchY=event.changedTouches[0].clientY;
+},{passive:true});
+document.addEventListener('touchend',event=>{
+  if(touchX===null)return;
+  const dx=event.changedTouches[0].clientX-touchX,dy=event.changedTouches[0].clientY-touchY;
+  touchX=null;touchY=null;
+  if(Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.25)return;
+  const pages=['servers','helpers','pastors'];
+  const current=pages.findIndex(page=>$('page-'+page).classList.contains('active'));
+  const next=Math.max(0,Math.min(pages.length-1,current+(dx<0?1:-1)));
+  if(next!==current)showPage(pages[next]);
+},{passive:true});
+window.addEventListener('resize',updateStickyOffset);
+loadSavedState();
+loadLists();
+</script>
+</body>
+</html>
